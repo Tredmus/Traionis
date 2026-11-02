@@ -127,58 +127,61 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
     slug: "fastcat",
     name: "FastCat",
     summary:
-      "A multi-app food delivery platform, built for a local delivery business in Gabrovo, Bulgaria.",
+      "A food delivery platform for Gabrovo, Bulgaria: the website and app customers order from, and the apps restaurants and couriers run on.",
     proves:
-      "Four apps on one backend: ordering on iOS, Android and web, a restaurant app, a driver app and an admin dashboard, with live tracking on a map.",
-    // Facts supplied by Miroslav (2026-09-30). Not a signed client: the
-    // business has not decided whether to use it, so it is described as
-    // "built for", never as client work. No users, orders or revenue claimed.
-    // Card payments are not connected: never claim online payments.
-    status: "unconfirmed",
-    statusLabel: "Built for a local delivery business",
+      "One brand on every screen of a live delivery service: ordering on the web and in the app, a restaurant app that prints to the POS terminal, and a driver app, with each order tracked live on a map.",
+    // Facts confirmed by Miroslav (2026-11-02): client project, live at
+    // fastcat.bg with real Gabrovo restaurants, taking real orders, paid by
+    // card or cash. Traionis designed and built the FastCat frontend (website,
+    // customer app, restaurant app, driver app) on a licensed ordering
+    // platform. Write about what the product does and the frontend work only:
+    // never claim the backend, dispatch, database or its tests. App store
+    // availability is not claimed until the apps are actually published.
+    status: "client",
+    statusLabel: "Client project - live",
     year: null,
-    stack: ["TypeScript", "Turborepo", "Expo (React Native)", "Next.js", "Supabase", "OpenStreetMap"],
-    live: { href: "https://fastcat-customer.vercel.app/", label: "fastcat-customer.vercel.app" },
+    stack: ["React", "React Native", "styled-components", "MapLibre"],
+    live: { href: "https://www.fastcat.bg/", label: "fastcat.bg" },
     shot: {
-      src: "/work/fastcat-poster.webp",
+      src: "/work/fastcat-poster-v2.webp",
       width: 1280,
       height: 800,
-      alt: "The FastCat customer app: “Gabrovo's favourite food, at your door” on a purple header, with dish categories, offers and the restaurants in Gabrovo below.",
+      alt: "The FastCat website: “Gabrovo's favourite places, delivered to your door” on a forest-green header with a lime wave, above dish categories and the restaurants in Gabrovo.",
     },
     kind: "Delivery platform",
     loop: {
-      src: "/work/fastcat-loop.mp4",
-      poster: "/work/fastcat-poster.webp",
+      src: "/work/fastcat-loop-v2.mp4",
+      poster: "/work/fastcat-poster-v2.webp",
       width: 1280,
       height: 800,
     },
     phone: {
-      src: "/work/fastcat-phone.webp",
+      src: "/work/fastcat-phone-v2.webp",
       width: 780,
       height: 1688,
-      alt: "FastCat on a phone: “What are we eating today?” with the delivery address, restaurant search, dish categories and the app's bottom tab bar.",
+      alt: "FastCat on a phone: “Gabrovo's favourite places, delivered to your door” with the delivery address field, dish categories and the bottom tab bar.",
     },
     inColumn: true,
     caseStudy: true,
     problem: [
-      "A local delivery business in Gabrovo was about to sign up for subscription delivery software: a recurring fee, for a platform they would never own. FastCat was built as the alternative - their own platform, under their own brand.",
+      "A delivery business in Gabrovo was launching its own food delivery service. It had to feel like one local brand people trust on every screen it touches: the website and app customers order from, the restaurant's tablet and POS terminal, and the courier's phone.",
     ],
     decisions: [
       {
-        title: "Four apps, one backend",
-        body: "Customers order on iOS, Android and the web from a single Expo codebase. Restaurants run their own app, built to work on Android POS terminals too; drivers have theirs; the business runs everything from a Next.js admin. All four share one Supabase backend and one design system.",
+        title: "One look on every screen",
+        body: "FastCat's own identity - forest green and lime, Archivo type, its own icons and launch screens - runs through the customer website, the customer app, the restaurant app and the driver app, from the homepage and checkout to order tracking, account and help pages.",
       },
       {
-        title: "Dispatch inside the database",
-        body: "A scheduled job every ten seconds runs the order timers and offers each order to drivers whose location is fresh, never re-offering it to a driver who just declined. There is no separate dispatch server to keep alive.",
+        title: "Ordering shaped around the town",
+        body: "Search opens on a map of Gabrovo with the restaurants pinned on it, or as a list. Customers choose delivery or pickup, can order from several restaurants at once, and follow each order live, courier included. Alcohol orders go through an age check.",
       },
       {
-        title: "Security where the data lives",
-        body: "Row-level security on every table and the business logic in database functions, covered by 79 automated database tests. And the whole platform is white-label: a new brand is a config file, not a fork.",
+        title: "Apps for the kitchen and the road",
+        body: "New orders ring like a phone call, even on a locked screen, so neither a busy kitchen nor a courier misses one. The restaurant app prints tickets on the POS terminal's built-in printer; the driver app shows the route on the map and a switch to go on or off shift.",
       },
     ],
     outcome: [
-      "Working end to end on live infrastructure within days of the first commit: a customer's order is accepted by the restaurant, dispatched to a driver automatically and tracked live on the map. Cash on delivery works end to end. In final polish, with demo restaurants and no real orders yet; card payments and app store publishing are next.",
+      "Live at fastcat.bg with local Gabrovo restaurants, taking real orders paid by card or cash. The website and customer app run in Bulgarian and English.",
     ],
     metrics: [],
   },
@@ -335,33 +338,33 @@ const WORK_BG: Record<string, ProjectText> = {
   fastcat: {
     kind: "Платформа за доставки",
     summary:
-      "Платформа за доставка на храна от няколко приложения, изградена за местен бизнес за доставки в Габрово.",
+      "Платформа за доставка на храна в Габрово: сайтът и приложението, от които клиентите поръчват, и приложенията, с които работят ресторантите и куриерите.",
     proves:
-      "Четири приложения върху един бекенд: поръчки за iOS, Android и уеб, приложение за ресторанти, приложение за шофьори и админ панел, със следене на поръчката на живо върху карта.",
+      "Една марка на всеки екран на работеща услуга за доставки: поръчки от сайта и приложението, приложение за ресторанти, което печата на POS терминала, и приложение за куриери, със следене на всяка поръчка на живо върху карта.",
     problem: [
-      "Местен бизнес за доставки в Габрово щеше да се абонира за софтуер за доставки: абонаментна такса за платформа, която никога нямаше да притежава. FastCat беше изграден като алтернатива - собствена платформа, под собствената им марка.",
+      "Бизнес за доставки в Габрово стартираше собствена услуга за доставка на храна. Тя трябваше да изглежда като една местна марка, на която хората имат доверие, на всеки екран: сайта и приложението, от които клиентите поръчват, таблета и POS терминала в ресторанта и телефона на куриера.",
     ],
     decisions: [
       {
-        title: "Четири приложения, един бекенд",
-        body: "Клиентите поръчват от iOS, Android и уеб от един общ код на Expo. Ресторантите имат свое приложение, което работи и на Android POS терминали; шофьорите имат свое; бизнесът управлява всичко от админ панел на Next.js. И четирите споделят един бекенд в Supabase и обща дизайн система.",
+        title: "Един облик на всеки екран",
+        body: "Собствената идентичност на FastCat - тъмнозелено и лайм, шрифт Archivo, собствени икони и начални екрани - минава през клиентския сайт, клиентското приложение, приложението за ресторанти и това за куриери, от началната страница и поръчката до следенето на доставката, профила и помощните страници.",
       },
       {
-        title: "Разпределението е в базата данни",
-        body: "Задача на всеки десет секунди управлява таймерите на поръчките и предлага всяка поръчка на шофьори с актуална локация, без да я предлага отново на шофьор, който току-що е отказал. Няма отделен сървър за разпределяне, който да се поддържа.",
+        title: "Поръчване, съобразено с града",
+        body: "Търсенето се отваря върху карта на Габрово с отбелязаните ресторанти или като списък. Клиентите избират доставка или вземане на място, могат да поръчат от няколко ресторанта наведнъж и следят всяка поръчка на живо, включително куриера. Поръчките с алкохол минават през проверка за възраст.",
       },
       {
-        title: "Сигурност там, където са данните",
-        body: "Защита на ниво ред във всяка таблица и бизнес логика във функции на базата данни, покрити от 79 автоматизирани теста. А цялата платформа е white-label: нова марка е един конфигурационен файл, а не нов проект.",
+        title: "Приложения за кухнята и пътя",
+        body: "Новите поръчки звънят като телефонно обаждане, дори при заключен екран, така че нито натоварената кухня, нито куриерът пропуска поръчка. Приложението за ресторанти печата бележки на вградения принтер на POS терминала; приложението за куриери показва маршрута на картата и бутон за начало и край на смяната.",
       },
     ],
     outcome: [
-      "Работи от край до край върху реална инфраструктура само дни след първия ред код: поръчката на клиента се приема от ресторанта, разпределя се автоматично към шофьор и се следи на живо върху картата. Плащането с наложен платеж работи изцяло. Във финална доработка, с демо ресторанти и все още без реални поръчки; следващи са плащанията с карта и публикуването в магазините за приложения.",
+      "На живо на fastcat.bg с местни ресторанти от Габрово, с реални поръчки, платени с карта или в брой. Сайтът и клиентското приложение работят на български и английски.",
     ],
     shotAlt:
-      "Клиентското приложение на FastCat: „Gabrovo's favourite food, at your door“ върху лилав хедър, с категории ястия, оферти и ресторантите в Габрово отдолу.",
+      "Сайтът на FastCat: „Gabrovo's favourite places, delivered to your door“ върху тъмнозелен хедър с лаймова вълна, над категориите ястия и ресторантите в Габрово.",
     phoneAlt:
-      "FastCat на телефон: „What are we eating today?“ с адреса за доставка, търсене на ресторанти, категории ястия и долната лента с раздели на приложението.",
+      "FastCat на телефон: „Gabrovo's favourite places, delivered to your door“ с полето за адрес на доставка, категориите ястия и долната лента с раздели на приложението.",
   },
   parkqui: {
     kind: "Платформа-маркетплейс",

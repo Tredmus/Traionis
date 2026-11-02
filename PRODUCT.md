@@ -148,13 +148,13 @@ Orvyx sells **LifePod 72**, a hard-case system built to keep someone alive for 7
 - Real paid client work; the fee is never mentioned.
 - What it is honestly evidence of: **shipped, live, paid, and visually strong** — nothing more. The build was not technically hard (largely generated video plus small tweaks). It is never written up as an engineering case study and never carries invented decisions, constraints or difficulty. A short, plain, honest treatment.
 
-**FastCat — food delivery platform. Customer web app live at https://fastcat-customer.vercel.app/ (restaurant, driver and admin apps behind sign-in).**
+**FastCat - food delivery platform. Shipped client work. Live at https://www.fastcat.bg/.**
 
-Four apps on one Supabase backend: customer app (Expo: iOS, Android and web from one codebase, live order tracking on a map), restaurant app (phone, tablet, Sunmi Android POS), driver app (live location, automatic offers, cash on hand) and a Next.js admin. Dispatch runs inside the database on a 10-second schedule; row-level security on every table; 79 automated database tests; white-label, a brand is a config file; fully bilingual. First commit 28 Sep 2026.
+A live food delivery service in Gabrovo: customer website, customer app (iOS and Android), restaurant app (phone, tablet, Sunmi POS with its built-in printer) and driver app. Traionis designed and built the FastCat frontend across all four: the FastCat look (forest green and lime, Archivo), map search with Map/List, delivery or pickup, multi-restaurant checkout, live order and courier tracking, age check for alcohol, account and help pages, lock-screen order alerts, POS ticket printing, driver routes. Website and customer app in Bulgarian and English.
 
-- Built **for a local delivery business in Gabrovo** as the alternative to the subscription delivery software they were about to sign up for. Not a signed client: "built for a local delivery business", never "client work".
-- **In final polish.** Works end to end on live infrastructure with demo accounts only: no users, orders or revenue are ever claimed. Cash on delivery works; **card payments are not connected** and online payments are never claimed. Still to come: final name and branding, real photos, card payments, app store publishing.
-- **The evidence of engineering depth.** It carries the case-study structure: problem → decisions and why → where it is today.
+- Client project, live, taking real orders, card and cash payments (confirmed 2026-11-02).
+- **The backend is a licensed ordering platform, not ours.** The write-up describes what the product does and the frontend work. Never claim the backend, dispatch, database, tests or "built from scratch"; never call it white-label on the site either.
+- App store publishing is imminent but not claimed until the apps are actually in the stores; add store links then.
 
 **ParkQui — removed from the gallery (2026-09-30).** The project stopped. The entry stays in `lib/work.ts` with `inColumn: false` so `/work/parkqui` resolves until it is redirected; it is not shown or claimed anywhere.
 
@@ -166,7 +166,7 @@ A launch and waitlist page for an unofficial AP × Swatch wrist adapter. Traioni
 
 **Does not exist, and must not be invented:** testimonials, client logos, named references, case-study metrics, press, awards, photos of the founder or a team, shipped mobile apps. The work section is designed so the absence of testimonials is not conspicuous.
 
-The honest evidence position: **one shipped client site, one deep platform build, one in-house product, and the site itself.** Depth of explanation compensates for quantity.
+The honest evidence position: **two shipped client builds (a product site and a live delivery platform), one in-house product, and the site itself.** Depth of explanation compensates for quantity.
 
 ## Product Principles
 
