@@ -1,6 +1,8 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "traionis", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "3001"], "port": 3001 }
+    { "name": "traionis", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "3001"], "port": 3001 },
+    { "name": "traionis-hq", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "D:/DEV/traionis-dashboard", "run", "dev"], "port": 3000 },
+    { "name": "hotel", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "D:/DEV/hotel", "run", "dev", "--", "--port", "4321"], "port": 4321 }
   ]
 }

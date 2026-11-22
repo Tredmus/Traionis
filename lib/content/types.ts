@@ -162,10 +162,10 @@ export interface ContactCopy {
   success: string;
   errorRequired: string;
   errorEmail: string;
-  /** Shown when the form service refuses the POST or the network fails. */
+  /** Shown when /api/contact refuses the POST or the network fails. */
   errorSubmit: string;
-  /** Build-time guard. Rendered only when no endpoint is configured. */
-  errorUnconfigured: string;
+  /** Lead-in to the mailto fallback that follows errorSubmit. */
+  errorSubmitEmail: string;
   /** Beside the form: what happens after sending, and the direct lines. */
   next: { heading: string; steps: readonly string[] };
   direct: { heading: string; email: string; call: string; phone: string; hours: string };

@@ -199,7 +199,7 @@ export const bg: DeepPartial<SiteCopy> = {
     errorRequired: "Това поле е задължително.",
     errorEmail: "Въведете валиден имейл адрес.",
     errorSubmit: "Запитването не беше изпратено. Моля, опитайте отново след малко.",
-    errorUnconfigured: "Формата все още не е свързана.",
+    errorSubmitEmail: "Или ни пишете директно на",
     next: {
       heading: "Какво следва",
       steps: [

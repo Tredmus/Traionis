@@ -198,10 +198,7 @@ export const en: SiteCopy = {
     errorRequired: "This field is required.",
     errorEmail: "Enter a valid email address.",
     errorSubmit: "That didn't go through. Please try again in a moment.",
-    // TODO(endpoint): remove once NEXT_PUBLIC_CONTACT_ENDPOINT is set in the
-    // deploy environment. Visible on purpose - a form that silently accepts a
-    // brief and drops it is the worst bug this site could ship.
-    errorUnconfigured: "This form isn't connected yet.",
+    errorSubmitEmail: "Or write to us directly at",
     next: {
       heading: "What happens next",
       steps: [

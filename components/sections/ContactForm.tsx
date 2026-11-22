@@ -4,12 +4,12 @@ import { useId, useRef, useState, type ChangeEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
 import {
-  CONTACT_CONFIGURED,
+  FALLBACK_EMAIL,
   isValidEmail,
   sendBrief,
   type ContactBrief,
 } from "@/lib/contact";
-import { useCopy } from "@/lib/locale-context";
+import { useLocale } from "@/lib/locale-context";
 
 /**
  * The project brief, at −4,000m.
@@ -125,7 +125,7 @@ function Field({
 }
 
 export function ContactForm() {
-  const copy = useCopy();
+  const { copy, locale } = useLocale();
   const uid = useId();
   const [brief, setBrief] = useState<ContactBrief>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -177,16 +177,15 @@ export function ContactForm() {
       return;
     }
 
-    // Filled only by something that cannot see. Report success and send
-    // nothing — a bot that learns it failed just tries again.
-    if (honeypotRef.current?.value) {
-      setStatus("sent");
-      return;
-    }
-
     setStatus("sending");
     try {
-      await sendBrief(brief);
+      // The honeypot is filled only by something that cannot see. It goes to
+      // the server as `_honey`, which reports success and sends nothing - a
+      // bot that learns it failed just tries again.
+      await sendBrief(brief, {
+        honey: honeypotRef.current?.value ?? "",
+        language: locale,
+      });
       setStatus("sent");
       requestAnimationFrame(() => doneRef.current?.focus());
     } catch {
@@ -258,25 +257,26 @@ export function ContactForm() {
       {/* Not display:none — some bots skip anything hidden that way. */}
       <div className="abyss-form__trap" aria-hidden="true">
         <label htmlFor={`${uid}-gotcha`}>Leave this field empty</label>
-        <input id={`${uid}-gotcha`} name="_gotcha" type="text" tabIndex={-1} ref={honeypotRef} />
+        <input id={`${uid}-gotcha`} name="_honey" type="text" tabIndex={-1} ref={honeypotRef} />
       </div>
 
       <div className="abyss-form__send">
         <Button
           type="submit"
           className="abyss-emitter"
-          disabled={sending || !CONTACT_CONFIGURED}
+          disabled={sending}
         >
           {sending ? copy.contact.submitting : copy.contact.submit}
         </Button>
 
         {status === "error" && (
           <p className="abyss-field__error" role="alert">
-            {copy.contact.errorSubmit}
+            {copy.contact.errorSubmit} {copy.contact.errorSubmitEmail}{" "}
+            <a href={`mailto:${FALLBACK_EMAIL}`} className="underline underline-offset-4">
+              {FALLBACK_EMAIL}
+            </a>
+            .
           </p>
-        )}
-        {!CONTACT_CONFIGURED && (
-          <p className="abyss-field__error">{copy.contact.errorUnconfigured}</p>
         )}
       </div>
     </form>

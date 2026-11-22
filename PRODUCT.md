@@ -8,9 +8,9 @@ web
 
 ## Stack
 
-Existing scaffold, confirmed by the repository: Next.js 16.3 (App Router), React 19.2, TypeScript, Tailwind v4, PostCSS. Motion (`motion` v13, imported from `motion/react`) is installed and in use. No backend, no database, no API routes — a static marketing site by deliberate constraint.
+Existing scaffold, confirmed by the repository: Next.js 16.3 (App Router), React 19.2, TypeScript, Tailwind v4, PostCSS. Motion (`motion` v13, imported from `motion/react`) is installed and in use. No backend and no database - a static marketing site by deliberate constraint, with one exception: the contact form's route handler.
 
-The contact form POSTs to a third-party form endpoint so the submit stays inside the page. The URL lives in `NEXT_PUBLIC_CONTACT_ENDPOINT` (public by nature, not a secret); see `.env.example`. With the variable unset the form renders in full but disables its submit and says it is not connected — it never accepts a brief it cannot deliver.
+The contact form POSTs JSON to `/api/contact` (`app/api/contact/route.ts`), which emails the brief over SMTP from a traionis.com mailbox. It replaced FormSubmit after that service went down. The form shows success only on `{ success: true }`; any failure shows an error with a mailto fallback - it never claims a brief it did not deliver. See `docs/contact-form.md`.
 
 ## Users
 
@@ -115,7 +115,7 @@ A **gallery that holds 3–5 projects and accepts a new one as a content-layer c
 
 - **Search phrase.** The old required phrase ("web development and digital automation agency based in Varna, Bulgaria") is being replaced. Candidate: *"custom web development studio in Varna, Bulgaria — websites, web applications and custom software."* Final wording waits on Google Search Console query data for traionis.com, so the new phrase is chosen from real ranking queries. A Bulgarian equivalent is needed for the BG routes.
 - Bulgarian translations.
-- **The form endpoint URL** — the mechanism is built; the endpoint still has to be created and `NEXT_PUBLIC_CONTACT_ENDPOINT` set in the deploy environment.
+- **Contact form SMTP** - set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` in Vercel (see `docs/contact-form.md`).
 
 ## Brand Commitments
 
