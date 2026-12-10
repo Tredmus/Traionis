@@ -76,44 +76,53 @@ function fallbackStops(count: number) {
   return Array.from({ length: count }, (_, i) => i / (count - 1));
 }
 
-/** True arc-length progress for each station along the drawn path. */
-function measureArcStops(path: SVGPathElement, points: Point[]) {
-  const len = path.getTotalLength();
-  if (len <= 0 || points.length === 0) return [0];
-  if (points.length === 1) return [0];
+/** Arc length of one cubic Bézier, by fine chords. Off by well under 0.1%. */
+function cubicLength(p0: Point, p1: Point, p2: Point, p3: Point) {
+  const n = 48;
+  let length = 0;
+  let px = p0.x;
+  let py = p0.y;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    const a = u * u * u;
+    const b = 3 * u * u * t;
+    const c = 3 * u * t * t;
+    const d = t * t * t;
+    const x = a * p0.x + b * p1.x + c * p2.x + d * p3.x;
+    const y = a * p0.y + b * p1.y + c * p2.y + d * p3.y;
+    length += Math.hypot(x - px, y - py);
+    px = x;
+    py = y;
+  }
+  return length;
+}
 
-  const samples = Math.max(120, Math.ceil(len * 2));
-  const stops: number[] = [];
+/**
+ * True arc-length progress for each station along the drawn path.
+ *
+ * Every station is an anchor of the path (see buildPath), so its stop is the
+ * length of the segments before it over the whole. Computed from the same
+ * curves in plain maths: searching the live path for each station with
+ * getPointAtLength, about two samples per pixel, cost ~300ms of hydration
+ * for a section several screens below the fold.
+ */
+function measureArcStops(points: Point[]) {
+  if (points.length <= 1) return [0];
 
-  for (let i = 0; i < points.length; i++) {
-    if (i === 0) {
-      stops.push(0);
-      continue;
-    }
-    if (i === points.length - 1) {
-      stops.push(1);
-      continue;
-    }
-
-    const pt = points[i];
-    const lo = stops[i - 1] * len;
-    const hi = len;
-    let best = lo;
-    let bestDist = Infinity;
-    const steps = Math.max(40, Math.ceil(((hi - lo) / len) * samples));
-    for (let s = 0; s <= steps; s++) {
-      const d = lo + ((hi - lo) * s) / steps;
-      const p = path.getPointAtLength(d);
-      const dist = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = d;
-      }
-    }
-    stops.push(best / len);
+  const cumulative = [0];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    const midY = (a.y + b.y) / 2;
+    cumulative.push(
+      cumulative[i] + cubicLength(a, { x: a.x, y: midY }, { x: b.x, y: midY }, b),
+    );
   }
 
-  return stops;
+  const total = cumulative[cumulative.length - 1];
+  if (total <= 0) return fallbackStops(points.length);
+  return cumulative.map((d) => d / total);
 }
 
 /**
@@ -271,7 +280,7 @@ export function Process() {
 
     const len = path.getTotalLength();
     motion.current.pathLen = len;
-    motion.current.stops = measureArcStops(path, stationPointsRef.current);
+    motion.current.stops = measureArcStops(stationPointsRef.current);
     motion.current.reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
