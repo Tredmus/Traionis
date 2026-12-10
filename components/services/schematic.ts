@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducedMotion, useScroll, useSpring } from "motion/react";
+import { useScroll, useSpring } from "motion/react";
 import { useSyncExternalStore, type RefObject } from "react";
 
 /**
@@ -34,9 +34,31 @@ export function useIsDesktop() {
   );
 }
 
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReduced(onChange: () => void) {
+  const mq = window.matchMedia(REDUCED_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+/**
+ * Server renders with motion; a reduced-motion device corrects it right after
+ * hydration. Reading the setting during the first render (as motion's
+ * useReducedMotion does) made that render disagree with the server HTML: a
+ * hydration error on every reduced-motion visit.
+ */
+function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED_QUERY).matches,
+    () => false,
+  );
+}
+
 export function useSchematicProgress(target: RefObject<HTMLElement | null>) {
   const desktop = useIsDesktop();
-  const reduced = useReducedMotion() ?? false;
+  const reduced = usePrefersReducedMotion();
   const { scrollYProgress: pinnedRaw } = useScroll({
     target,
     offset: ["start 0.5", "end end"],

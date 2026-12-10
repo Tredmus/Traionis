@@ -21,8 +21,9 @@ import { useCopy } from "@/lib/locale-context";
  * the tip of that path — the living lead of the line, not a progress bead.
  *
  * Geometry is measured from the stations after layout, so three, four or five
- * steps stay a content edit. Reduced-motion and no-JS get the finished path
- * with the jellyfish settled on the last station.
+ * steps stay a content edit. No-JS gets the finished path. Reduced motion
+ * keeps the story without the glide: the jellyfish jumps from station to
+ * station as each one crosses the middle of the screen.
  *
  * Motion is applied imperatively (refs) so React re-renders from resize /
  * content don’t snap the jelly between scroll samples.
@@ -199,6 +200,9 @@ export function Process() {
     settleStop: null as number | null,
   });
 
+  /** The stop stepToStation last painted; null forces the next paint. */
+  const stepPainted = useRef<number | null>(null);
+
   const paint = useCallback((progress: number, angle: number) => {
     const path = pathRef.current;
     const len = motion.current.pathLen;
@@ -239,6 +243,31 @@ export function Process() {
       }
     });
   }, []);
+
+  /**
+   * Reduced motion: no glide, no easing. The jellyfish sits on the last
+   * station whose centre has crossed the middle of the screen, and moves
+   * only when that changes.
+   */
+  const stepToStation = useCallback(() => {
+    const m = motion.current;
+    if (m.pathLen <= 0) return;
+    const mid = window.innerHeight * 0.5;
+    let reached = 0;
+    stationRefs.current.forEach((node, i) => {
+      if (!node) return;
+      const r = node.getBoundingClientRect();
+      if (r.top + r.height / 2 <= mid) reached = i;
+    });
+    const stop = m.stops[reached] ?? 0;
+    // Repaint only on a new station (or new geometry, which resets this).
+    if (stepPainted.current === stop) return;
+    stepPainted.current = stop;
+    m.current = stop;
+    m.target = stop;
+    m.angle = ANGLE_DOWN;
+    paint(stop, ANGLE_DOWN);
+  }, [paint]);
 
   const measure = useCallback(() => {
     const trail = trailRef.current;
@@ -288,18 +317,23 @@ export function Process() {
     if (len <= 0) return;
 
     if (motion.current.reduced) {
-      motion.current.current = 1;
-      motion.current.target = 1;
-      motion.current.angle = ANGLE_DOWN;
-      paint(1, ANGLE_DOWN);
+      stepPainted.current = null;
+      stepToStation();
       return;
     }
 
     paint(motion.current.current, motion.current.angle);
-  }, [pathD, paint]);
+  }, [pathD, paint, stepToStation]);
 
   useEffect(() => {
-    if (motion.current.reduced) return;
+    if (motion.current.reduced) {
+      window.addEventListener("scroll", stepToStation, { passive: true });
+      window.addEventListener("resize", stepToStation);
+      return () => {
+        window.removeEventListener("scroll", stepToStation);
+        window.removeEventListener("resize", stepToStation);
+      };
+    }
     const trail = trailRef.current;
     const path = pathRef.current;
     if (!trail || !path) return;
@@ -419,7 +453,7 @@ export function Process() {
       if (motion.current.raf) cancelAnimationFrame(motion.current.raf);
       motion.current.raf = 0;
     };
-  }, [pathD, paint, stepCount]);
+  }, [pathD, paint, stepCount, stepToStation]);
 
   return (
     <section id="process" aria-labelledby="process-heading" className="mt-20 scroll-mt-[var(--header-h)] sm:mt-28">
