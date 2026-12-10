@@ -33,9 +33,20 @@ is Namecheap Private Email (`mx1/mx2.privateemail.com`), not on the web server.
 | --- | --- |
 | `SMTP_HOST` | `mail.privateemail.com` |
 | `SMTP_PORT` | `465` |
-| `SMTP_USER` | a mailbox on our domain, e.g. `noreply@traionis.com` (or `info@traionis.com`) |
-| `SMTP_PASS` | that mailbox's password |
+| `SMTP_USER` | `info@traionis.com`, the same mailbox the briefs go to |
+| `SMTP_PASS` | that mailbox's password (mark it Sensitive in Vercel) |
 | `CONTACT_TO` | optional, defaults to `info@traionis.com` |
+| `CONTACT_FROM` | optional, defaults to `SMTP_USER`. Only for a From address such as `noreply@traionis.com`, and only once it is an alias of the `SMTP_USER` mailbox: Private Email refuses to send From an address the login doesn't own |
+
+We send as info@ on purpose: it costs nothing and needs no extra mailbox. A
+brief arrives From `"Traionis website" <info@traionis.com>` with Reply-To
+set to the visitor, so Reply answers them. A noreply@ sender would only change
+how the From line looks.
+
+Why not PHP `mail()` with a made-up `noreply@` address, as orvyx.tech does:
+that works there because the site and its mailbox share one cPanel server, whose
+mail system accepts local scripts without a login. Here the site is on Vercel
+and the mail on Private Email, so every send has to log in to a real mailbox.
 
 Never prefix these with `NEXT_PUBLIC_` and never commit them. If `SMTP_HOST`
 is missing in production, the route returns `500 {error: "config"}`, the form
@@ -43,7 +54,7 @@ shows its error, and Vercel's logs show `[contact] SMTP_HOST is not set`.
 
 ## Deploying
 
-1. In Namecheap Private Email, create the sending mailbox (or use info@).
+1. Have the info@traionis.com password ready. There is no mailbox to create.
 2. In Vercel, open **Project, then Settings, then Environment Variables**. Add
    the variables above for **Production** (and Preview if you want previews to
    send).
