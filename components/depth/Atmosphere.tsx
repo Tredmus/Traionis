@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { ZONE_ATMOSPHERE, type ZoneId } from "@/lib/depth";
+import { canvasHasGpu } from "@/lib/gpu";
 import {
   SHAFT_BLUR,
   SHAFT_COLUMNS,
@@ -44,7 +45,9 @@ import {
  *  - Nothing is built until a band first comes near the viewport, and only
  *    bands near it animate.
  *  - prefers-reduced-motion paints static frames and never runs a loop; the
- *    window is repainted only when scrolling moves it.
+ *    window is repainted only when scrolling moves it. So does a browser that
+ *    paints canvases without a GPU (see lib/gpu.ts), and every browser until
+ *    that check answers.
  */
 
 /** Fraction of a viewport the window extends above and below it. */
@@ -173,6 +176,9 @@ export function Atmosphere({ zone, className = "" }: AtmosphereProps) {
     let raf = 0;
     let running = false;
     let visible = false;
+    /** Held until canvasHasGpu() says yes; never set without a GPU. */
+    let motionAllowed = false;
+    let disposed = false;
     let last = performance.now();
     let lastDraw = Number.NEGATIVE_INFINITY;
 
@@ -454,7 +460,7 @@ export function Atmosphere({ zone, className = "" }: AtmosphereProps) {
     }
 
     function startLoop() {
-      if (running || reduced) return;
+      if (running || reduced || !motionAllowed) return;
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(loop);
@@ -482,7 +488,8 @@ export function Atmosphere({ zone, className = "" }: AtmosphereProps) {
       if (built) refresh();
     }
 
-    // Reduced motion has no loop, so scrolling is what moves the window.
+    // Without a loop (reduced motion, no GPU, or not yet known), scrolling is
+    // what moves the window.
     function onScroll() {
       if (visible && built && !running && place()) draw(performance.now());
     }
@@ -511,10 +518,17 @@ export function Atmosphere({ zone, className = "" }: AtmosphereProps) {
     resizeObserver.observe(wrap);
 
     window.addEventListener("resize", onResize, { passive: true });
-    if (reduced) window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
 
+    canvasHasGpu().then((gpu) => {
+      if (disposed || !gpu) return;
+      motionAllowed = true;
+      if (visible && built && !document.hidden) startLoop();
+    });
+
     return () => {
+      disposed = true;
       stopLoop();
       resizeObserver.disconnect();
       io.disconnect();

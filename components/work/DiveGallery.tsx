@@ -64,112 +64,134 @@ function useDiveLamp(
 
     const mode = resolveLampMode();
     if (!mode) return;
-    section.dataset.lamp = mode;
 
-    // The beam lives inside `.plate__window`, so every coordinate handed to it
-    // must be measured from the WINDOW's origin, not the plate's. On a plate
-    // whose window is the second grid column the two differ by the whole label
-    // column, and the light lands that far off the cursor.
-    let targets: { plate: HTMLElement; win: HTMLElement }[] = [];
+    // Set up only once the band is about a screen away. Measuring at mount
+    // forced a full-page layout inside the hydration task, for a section
+    // that starts several screens down.
+    const startLamp = (): (() => void) => {
+      section.dataset.lamp = mode;
 
-    // Both modes need each window's pixel size, so the beam's counter-transform
-    // can keep the lit copy registered with the dark one underneath.
-    const measure = () => {
-      targets = [];
-      for (const plate of plateRefs.current ?? []) {
-        const win = plate?.querySelector<HTMLElement>(".plate__window");
-        if (!plate || !win) continue;
-        targets.push({ plate, win });
-        plate.style.setProperty("--pw", `${win.offsetWidth}px`);
-        plate.style.setProperty("--ph", `${win.offsetHeight}px`);
-      }
-    };
+      // The beam lives inside `.plate__window`, so every coordinate handed to it
+      // must be measured from the WINDOW's origin, not the plate's. On a plate
+      // whose window is the second grid column the two differ by the whole label
+      // column, and the light lands that far off the cursor.
+      let targets: { plate: HTMLElement; win: HTMLElement }[] = [];
 
-    measure();
-    const resizeObserver = new ResizeObserver(measure);
-    resizeObserver.observe(section);
+      // Both modes need each window's pixel size, so the beam's counter-transform
+      // can keep the lit copy registered with the dark one underneath.
+      const measure = () => {
+        targets = [];
+        for (const plate of plateRefs.current ?? []) {
+          const win = plate?.querySelector<HTMLElement>(".plate__window");
+          if (!plate || !win) continue;
+          targets.push({ plate, win });
+          plate.style.setProperty("--pw", `${win.offsetWidth}px`);
+          plate.style.setProperty("--ph", `${win.offsetHeight}px`);
+        }
+      };
 
-    if (mode === "scroll") {
-      return () => resizeObserver.disconnect();
-    }
+      measure();
+      const resizeObserver = new ResizeObserver(measure);
+      resizeObserver.observe(section);
 
-    const pool = section.querySelector<HTMLElement>(".dive-lamp");
-    const rect = section.getBoundingClientRect();
-    // Start under the cursor's most likely resting place rather than at 0,0:
-    // a lamp that flies in from the corner on first move is a cheap trick.
-    let targetX = rect.width / 2;
-    let targetY = rect.height / 3;
-    let x = targetX;
-    let y = targetY;
-    // The lamp is already lit when the band arrives; it just has not been
-    // pointed anywhere yet. A section that is pitch black until the visitor
-    // happens to move the mouse is a dead state, not a discovery.
-    let inside = true;
-    let lastClientY = 0;
-    let frame = 0;
-
-    const paint = () => {
-      frame = 0;
-
-      const bounds = section.getBoundingClientRect();
-      x += (targetX - x) * LAMP_EASE;
-      y += (targetY - y) * LAMP_EASE;
-
-      if (pool) {
-        pool.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        // Fade at the band edges. The light belongs to this depth; it must not
-        // spill across a boundary the whole system is built on.
-        const edge = Math.min(y, bounds.height - y);
-        const feather = Math.max(0, Math.min(1, edge / LAMP_EDGE));
-        pool.style.opacity = inside ? `${feather}` : "0";
+      if (mode === "scroll") {
+        return () => resizeObserver.disconnect();
       }
 
-      for (const { plate, win } of targets) {
-        const box = win.getBoundingClientRect();
-        plate.style.setProperty("--lx", `${x - (box.left - bounds.left)}px`);
-        plate.style.setProperty("--ly", `${y - (box.top - bounds.top)}px`);
-      }
+      const pool = section.querySelector<HTMLElement>(".dive-lamp");
+      const rect = section.getBoundingClientRect();
+      // Start under the cursor's most likely resting place rather than at 0,0:
+      // a lamp that flies in from the corner on first move is a cheap trick.
+      let targetX = rect.width / 2;
+      let targetY = rect.height / 3;
+      let x = targetX;
+      let y = targetY;
+      // The lamp is already lit when the band arrives; it just has not been
+      // pointed anywhere yet. A section that is pitch black until the visitor
+      // happens to move the mouse is a dead state, not a discovery.
+      let inside = true;
+      let lastClientY = 0;
+      let frame = 0;
 
-      const moving =
-        Math.abs(targetX - x) > LAMP_SETTLE || Math.abs(targetY - y) > LAMP_SETTLE;
-      if (moving) frame = requestAnimationFrame(paint);
+      const paint = () => {
+        frame = 0;
+
+        const bounds = section.getBoundingClientRect();
+        x += (targetX - x) * LAMP_EASE;
+        y += (targetY - y) * LAMP_EASE;
+
+        if (pool) {
+          pool.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          // Fade at the band edges. The light belongs to this depth; it must not
+          // spill across a boundary the whole system is built on.
+          const edge = Math.min(y, bounds.height - y);
+          const feather = Math.max(0, Math.min(1, edge / LAMP_EDGE));
+          pool.style.opacity = inside ? `${feather}` : "0";
+        }
+
+        for (const { plate, win } of targets) {
+          const box = win.getBoundingClientRect();
+          plate.style.setProperty("--lx", `${x - (box.left - bounds.left)}px`);
+          plate.style.setProperty("--ly", `${y - (box.top - bounds.top)}px`);
+        }
+
+        const moving =
+          Math.abs(targetX - x) > LAMP_SETTLE || Math.abs(targetY - y) > LAMP_SETTLE;
+        if (moving) frame = requestAnimationFrame(paint);
+      };
+
+      const schedule = () => {
+        if (!frame) frame = requestAnimationFrame(paint);
+      };
+
+      const onPointerMove = (event: PointerEvent) => {
+        const bounds = section.getBoundingClientRect();
+        lastClientY = event.clientY;
+        targetX = event.clientX - bounds.left;
+        targetY = event.clientY - bounds.top;
+        inside =
+          targetY > -LAMP_EDGE * 0.5 && targetY < bounds.height + LAMP_EDGE * 0.5;
+        schedule();
+      };
+
+      // Scrolling moves the plates under a stationary cursor, which moves the
+      // lamp across them just as truly as moving the mouse does.
+      const onScroll = () => {
+        const bounds = section.getBoundingClientRect();
+        targetY = lastClientY - bounds.top;
+        inside =
+          targetY > -LAMP_EDGE * 0.5 && targetY < bounds.height + LAMP_EDGE * 0.5;
+        // Nudge past the settle threshold so a pure scroll still repaints.
+        y += (targetY - y) * 0.001;
+        schedule();
+      };
+
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      window.addEventListener("scroll", onScroll, { passive: true });
+      paint();
+
+      return () => {
+        resizeObserver.disconnect();
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("scroll", onScroll);
+        if (frame) cancelAnimationFrame(frame);
+      };
     };
 
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(paint);
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      const bounds = section.getBoundingClientRect();
-      lastClientY = event.clientY;
-      targetX = event.clientX - bounds.left;
-      targetY = event.clientY - bounds.top;
-      inside =
-        targetY > -LAMP_EDGE * 0.5 && targetY < bounds.height + LAMP_EDGE * 0.5;
-      schedule();
-    };
-
-    // Scrolling moves the plates under a stationary cursor, which moves the
-    // lamp across them just as truly as moving the mouse does.
-    const onScroll = () => {
-      const bounds = section.getBoundingClientRect();
-      targetY = lastClientY - bounds.top;
-      inside =
-        targetY > -LAMP_EDGE * 0.5 && targetY < bounds.height + LAMP_EDGE * 0.5;
-      // Nudge past the settle threshold so a pure scroll still repaints.
-      y += (targetY - y) * 0.001;
-      schedule();
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    paint();
+    let teardown: (() => void) | undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        io.disconnect();
+        teardown = startLamp();
+      },
+      { rootMargin: "100% 0px" },
+    );
+    io.observe(section);
 
     return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
+      io.disconnect();
+      teardown?.();
     };
   }, [plateRefs, sectionRef]);
 }

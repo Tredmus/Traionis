@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { canvasHasGpu } from "@/lib/gpu";
 import { PLUNGE_IMPACT_EVENT, PLUNGE_IMPACT_MS, type PlungeImpactDetail } from "@/lib/plunge";
 
 /**
@@ -151,6 +152,12 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
     let raf = 0;
     let visible = true;
     let running = false;
+    /**
+     * Held until canvasHasGpu() answers, so the first frame paints still and
+     * the loop starts a moment later. Without a GPU it never starts: the scene
+     * stays a still frame, repainted on scroll and resize like reduced motion.
+     */
+    let motionAllowed = false;
     const start = performance.now();
 
     /** Deterministic 0→1 from a seed. Same layout every resize of the same size. */
@@ -1087,7 +1094,7 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
     }
 
     function startLoop() {
-      if (running || reduced) return;
+      if (running || reduced || !motionAllowed) return;
       running = true;
       lastTick = 0;
       raf = requestAnimationFrame(loop);
@@ -1178,6 +1185,12 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
     };
     document.fonts?.ready.then(remeasure);
     const settle = window.setTimeout(remeasure, 900);
+
+    canvasHasGpu().then((gpu) => {
+      if (disposed || !gpu) return;
+      motionAllowed = true;
+      if (visible && !document.hidden) startLoop();
+    });
 
     const resizeObserver = new ResizeObserver(() => {
       resize();

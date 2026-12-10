@@ -2141,7 +2141,9 @@ textarea {
 /* ── Hero entrance ─────────────────────────────────────────────────────────
    Pure CSS, so it starts on first paint instead of after hydration. The
    whole sequence lands inside ~600ms. `--solid` rises without fading: the
-   headline is never transparent, so it paints immediately. */
+   headline and the lead under it are never transparent, so they paint
+   immediately. On a phone the lead is the largest text on screen, and a
+   fade from 0 held Largest Contentful Paint back until it finished. */
 @keyframes hero-in {
   from {
     opacity: 0;
