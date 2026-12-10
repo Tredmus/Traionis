@@ -2171,13 +2171,46 @@ textarea {
   color: color-mix(in srgb, var(--color-ink) 58%, rgb(58 104 148));
 }
 
+/* The light sinking inside the Dive in gauge. A CSS loop so it runs on the
+   compositor: driven from JS, it rewrote an inline transform on every frame
+   of the visit, wherever the reader was on the page, and every frame paid
+   a style and layout pass for it. `translate` (the centring) is a separate
+   property, so this transform composes with it. */
+@keyframes plunge-sink {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  78% {
+    opacity: 0;
+    transform: translate3d(0, 13px, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 13px, 0);
+  }
+}
+
+.plunge-light {
+  animation: plunge-sink 2.1s ease-in-out infinite;
+}
+
+.plunge-light[data-still] {
+  animation: none;
+}
+
 /* The descent must remain fully coherent with all motion disabled. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .hero-in {
+  .hero-in,
+  .plunge-light {
     animation: none;
   }
 

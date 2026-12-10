@@ -111,7 +111,22 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
     let impactY = -1;
     let impactStrength = 0;
     let impactStartedAt = 0;
+    /** Seconds since the splash, sampled once per frame. */
+    let impactAge = 0;
     const IMPACT_MS = PLUNGE_IMPACT_MS;
+    /** Either disturbance live this frame. Most frames, neither is. */
+    let disturbed = false;
+
+    /**
+     * Per-row crest paint. What it carries (patches, shimmer, swell groups)
+     * turns over in seconds, so it is rebuilt ~20 times a second rather than
+     * every frame: 600+ colour stops a frame was a fixed tax for no change
+     * anyone could see.
+     */
+    let rowPaint: CanvasGradient[] = [];
+    let rowPaintT = Number.NEGATIVE_INFINITY;
+    let rowPaintW = 0;
+    const ROW_PAINT_EVERY = 0.05;
 
     interface Star {
       x: number;
@@ -460,6 +475,7 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
     function drawStars(t: number, horizon: number) {
       if (stars.length === 0) return;
 
+      ctx!.fillStyle = "rgb(220 234 252)";
       for (const star of stars) {
         if (star.y > horizon * 0.98) continue;
         // Fade toward the afterglow so they don't sit on the lit horizon.
@@ -476,7 +492,6 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
         }
 
         ctx!.globalAlpha = Math.min(0.95, alpha);
-        ctx!.fillStyle = "rgb(220 234 252)";
         ctx!.beginPath();
         ctx!.arc(star.x, star.y, star.r, 0, TAU);
         ctx!.fill();
@@ -521,7 +536,7 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
       }
 
       if (impactStrength > 0.01 && impactX >= 0) {
-        const age = impactStartedAt > 0 ? (performance.now() - impactStartedAt) / 1000 : 0;
+        const age = impactAge;
         // Expanding break — starts tight under the control, opens as you go under.
         const rippleR = width * (0.1 + age * 0.32);
         const dx = (x - impactX) / rippleR;
@@ -585,6 +600,16 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
       ctx!.lineCap = dense ? "round" : "butt";
       ctx!.lineJoin = dense ? "round" : "miter";
       const edgeAmp = silhouetteAmp();
+      const sunU = sunX / width;
+      const repaint =
+        rowPaint.length !== rows ||
+        rowPaintW !== width ||
+        Math.abs(t - rowPaintT) >= ROW_PAINT_EVERY;
+      if (repaint) {
+        rowPaintT = t;
+        rowPaintW = width;
+        if (rowPaint.length !== rows) rowPaint = new Array<CanvasGradient>(rows);
+      }
 
       for (let i = 0; i < rows; i += 1) {
         const p = (i + 0.5) / rows;
@@ -624,52 +649,59 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
         //
         // Sampled across the full width rather than at the ends: two stops
         // make a ramp that dims half the sea, not a patch.
-        const sunU = sunX / width;
-        // Gaussian width of the reflection column. Never narrower than the
-        // stop spacing below, or the column samples badly and flickers.
-        const su = 0.075 + 0.2 * q;
-        const shimmer = reduced ? 1 : 0.85 + Math.sin(t * 0.9 + q * 4) * 0.15;
-        const peak = Math.min(0.3, alpha * 2.4 * shimmer);
+        if (repaint) {
+          // Gaussian width of the reflection column. Never narrower than the
+          // stop spacing below, or the column samples badly and flickers.
+          const su = 0.075 + 0.2 * q;
+          const shimmer = reduced ? 1 : 0.85 + Math.sin(t * 0.9 + q * 4) * 0.15;
+          const peak = Math.min(0.3, alpha * 2.4 * shimmer);
 
-        const paint = ctx!.createLinearGradient(0, 0, width, 0);
-        for (let s = 0; s <= STOPS; s += 1) {
-          const u = s / STOPS;
-          const patch = alpha * (0.8 + 0.2 * Math.sin(u * 9 + q * 3.4 - t * 0.22));
-          // Reflection as a gaussian around the afterglow: no edge at any
-          // width, and it dies out well before the sides of the canvas.
-          const k = (u - sunU) / su;
-          const bump = peak * Math.exp(-k * k);
-          const w = peak > 0 ? bump / peak : 0;
-          paint.addColorStop(
-            u,
-            `rgb(${(150 + 48 * w) | 0} ${(192 + 34 * w) | 0} ${(232 + 20 * w) | 0} / ${
-              patch + bump
-            })`,
-          );
+          const paint = ctx!.createLinearGradient(0, 0, width, 0);
+          for (let s = 0; s <= STOPS; s += 1) {
+            const u = s / STOPS;
+            const patch = alpha * (0.8 + 0.2 * Math.sin(u * 9 + q * 3.4 - t * 0.22));
+            // Reflection as a gaussian around the afterglow: no edge at any
+            // width, and it dies out well before the sides of the canvas.
+            const k = (u - sunU) / su;
+            const bump = peak * Math.exp(-k * k);
+            const w = peak > 0 ? bump / peak : 0;
+            paint.addColorStop(
+              u,
+              `rgb(${(150 + 48 * w) | 0} ${(192 + 34 * w) | 0} ${(232 + 20 * w) | 0} / ${
+                patch + bump
+              })`,
+            );
+          }
+          rowPaint[i] = paint;
         }
 
-        ctx!.strokeStyle = paint;
+        ctx!.strokeStyle = rowPaint[i]!;
         ctx!.lineWidth = lineWidth;
         ctx!.beginPath();
 
+        // Each term only where it has weight: most rows are all texture or
+        // all silhouette, and most frames have no disturbance at all.
+        const textureW = (1 - towardEdge) * (1 - towardEdge);
+        const k1 = TAU / wl1;
+        const k2 = TAU / wl2;
+        const amp2 = amp * 0.4;
+        const edgeW = edgeAmp * towardEdge;
         const crestAt = (x: number) => {
-          const texture =
-            Math.sin((x / wl1) * TAU + phase) * amp +
-            Math.sin((x / wl2) * TAU - phase2) * amp * 0.4;
+          let yy = y;
+          if (textureW > 0) {
+            yy += (Math.sin(x * k1 + phase) * amp + Math.sin(x * k2 - phase2) * amp2) * textureW;
+          }
+          if (towardEdge > 0) yy += waveShape(x, t) * edgeW;
           // Near the plunge the rows take the cut's ripple as well as its
           // shape. Their own ripple scales with the row amplitude, which all
           // but vanishes once the sea thins to a ribbon, while the cut's
           // scales with the silhouette: left alone, the cut dips under the
           // pointer and opens a gap of bare water above it.
-          const ripple =
-            rippleDelta(x, y, t, amp) * (1 - towardEdge) +
-            rippleDelta(x, heroHeight, t, edgeAmp * 0.28) * towardEdge;
-          return (
-            y +
-            texture * (1 - towardEdge) * (1 - towardEdge) +
-            waveShape(x, t) * edgeAmp * towardEdge +
-            ripple
-          );
+          if (disturbed) {
+            if (towardEdge < 1) yy += rippleDelta(x, y, t, amp) * (1 - towardEdge);
+            if (towardEdge > 0) yy += rippleDelta(x, heroHeight, t, edgeAmp * 0.28) * towardEdge;
+          }
+          return yy;
         };
 
         if (dense) {
@@ -724,9 +756,7 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
         }
 
         if (impactLit) {
-          const age =
-            impactStartedAt > 0 ? (performance.now() - impactStartedAt) / 1000 : 0;
-          const impactR = width * (0.1 + age * 0.32);
+          const impactR = width * (0.1 + impactAge * 0.32);
           const rowFall = 1 - Math.abs(y - impactY) / (impactR * 0.62);
           if (rowFall > 0) {
             const lit = rowFall * rowFall * impactStrength;
@@ -765,16 +795,18 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
       return y + rippleDelta(x, baseY, t, amp * 0.28);
     }
 
-    function strokeWave(pts: { x: number; y: number }[]) {
-      ctx!.beginPath();
-      ctx!.moveTo(pts[0]!.x, pts[0]!.y);
+    /** The cut as a path, built once a frame and reused by every pass over it. */
+    function wavePath(pts: { x: number; y: number }[]) {
+      const path = new Path2D();
+      path.moveTo(pts[0]!.x, pts[0]!.y);
       for (let i = 1; i < pts.length - 1; i += 1) {
         const curr = pts[i]!;
         const next = pts[i + 1]!;
-        ctx!.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) / 2, (curr.y + next.y) / 2);
+        path.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) / 2, (curr.y + next.y) / 2);
       }
       const lastPt = pts[pts.length - 1]!;
-      ctx!.lineTo(lastPt.x, lastPt.y);
+      path.lineTo(lastPt.x, lastPt.y);
+      return path;
     }
 
     /**
@@ -804,30 +836,28 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
       }
       if (pts.length < 3) return;
 
-      const fillBelow = () => {
-        strokeWave(pts);
-        ctx!.lineTo(width, height + 2);
-        ctx!.lineTo(0, height + 2);
-        ctx!.closePath();
-      };
+      // Five passes run over this curve (cut, clip, under-glow, skin, glint)
+      // and up to two more for the halos. Sampled once, built once.
+      const wave = wavePath(pts);
+      const below = new Path2D(wave);
+      below.lineTo(width, height + 2);
+      below.lineTo(0, height + 2);
+      below.closePath();
 
-      fillBelow();
       ctx!.save();
       ctx!.globalCompositeOperation = "destination-out";
       ctx!.fillStyle = "#000";
-      ctx!.fill();
+      ctx!.fill(below);
       ctx!.restore();
 
       ctx!.lineJoin = "round";
       ctx!.lineCap = "round";
 
       ctx!.save();
-      fillBelow();
-      ctx!.clip();
-      strokeWave(pts);
+      ctx!.clip(below);
       ctx!.strokeStyle = "rgb(186 224 255 / 0.06)";
       ctx!.lineWidth = 10 * dpr;
-      ctx!.stroke();
+      ctx!.stroke(wave);
 
       const n = coarse ? 12 : 24;
       ctx!.fillStyle = "rgb(232 246 255)";
@@ -855,19 +885,17 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
       skin.addColorStop(sunU, "rgb(236 248 255 / 0.34)");
       skin.addColorStop(Math.min(1, sunU + 0.18), "rgb(210 234 252 / 0.18)");
       skin.addColorStop(1, "rgb(186 220 246 / 0.08)");
-      strokeWave(pts);
       ctx!.strokeStyle = skin;
       ctx!.lineWidth = 1.8 * dpr;
-      ctx!.stroke();
+      ctx!.stroke(wave);
 
       const glint = ctx!.createLinearGradient(0, 0, width, 0);
       glint.addColorStop(0, "rgb(230 244 255 / 0)");
       glint.addColorStop(sunU, "rgb(255 255 255 / 0.22)");
       glint.addColorStop(1, "rgb(230 244 255 / 0)");
-      strokeWave(pts);
       ctx!.strokeStyle = glint;
       ctx!.lineWidth = 0.9 * dpr;
-      ctx!.stroke();
+      ctx!.stroke(wave);
 
       // Pointer light on the cut — a soft catch, not a flare.
       if (pointerLit) {
@@ -879,27 +907,23 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
           halo.addColorStop(0, "rgb(198 226 252 / 0)");
           halo.addColorStop(0.5, `rgb(210 236 255 / ${0.12 * lit})`);
           halo.addColorStop(1, "rgb(198 226 252 / 0)");
-          strokeWave(pts);
           ctx!.strokeStyle = halo;
           ctx!.lineWidth = 1.6 * dpr;
-          ctx!.stroke();
+          ctx!.stroke(wave);
         }
       }
 
       if (impactLit) {
-        const age =
-          impactStartedAt > 0 ? (performance.now() - impactStartedAt) / 1000 : 0;
-        const impactR = width * (0.1 + age * 0.32);
+        const impactR = width * (0.1 + impactAge * 0.32);
         const lit = impactStrength;
         const reach = impactR * 1.15;
         const halo = ctx!.createLinearGradient(impactX - reach, 0, impactX + reach, 0);
         halo.addColorStop(0, "rgb(18 168 212 / 0)");
         halo.addColorStop(0.5, `rgb(140 226 255 / ${0.28 * lit})`);
         halo.addColorStop(1, "rgb(18 168 212 / 0)");
-        strokeWave(pts);
         ctx!.strokeStyle = halo;
         ctx!.lineWidth = 2.2 * dpr;
-        ctx!.stroke();
+        ctx!.stroke(wave);
       }
     }
 
@@ -939,6 +963,11 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
         pointerX += (pointerRawX - pointerX) * 0.09;
         pointerY += (pointerRawY - pointerY) * 0.09;
       }
+
+      impactAge = impactStartedAt > 0 ? Math.max(0, now - impactStartedAt) / 1000 : 0;
+      disturbed =
+        (pointerStrength > 0.01 && pointerX >= 0) ||
+        (impactStrength > 0.01 && impactX >= 0);
 
       updateDescent();
       const horizon = horizonForDescent();
@@ -1030,14 +1059,37 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
       drawWaterline(t, heroHeight, sunX);
     }
 
+    /**
+     * Display frames per painted frame. 1 up to ~110Hz; 2 on 120/144Hz
+     * panels, which otherwise paint this whole scene twice as often as a
+     * 60Hz one for motion nobody can tell apart. Measured off the first
+     * frames rather than guessed, since nothing reports the refresh rate.
+     */
+    let frameDivisor = 1;
+    let frameCount = 0;
+    let lastTick = 0;
+    const intervals: number[] = [];
+
     function loop(now: number) {
-      draw(now);
       raf = requestAnimationFrame(loop);
+      if (lastTick > 0 && intervals.length < 30) {
+        intervals.push(now - lastTick);
+        if (intervals.length === 30) {
+          const sorted = [...intervals].sort((a, b) => a - b);
+          const hz = 1000 / Math.max(1, sorted[15]!);
+          frameDivisor = Math.max(1, Math.floor(hz / 58));
+        }
+      }
+      lastTick = now;
+      frameCount += 1;
+      if (frameCount % frameDivisor !== 0) return;
+      draw(now);
     }
 
     function startLoop() {
       if (running || reduced) return;
       running = true;
+      lastTick = 0;
       raf = requestAnimationFrame(loop);
     }
 

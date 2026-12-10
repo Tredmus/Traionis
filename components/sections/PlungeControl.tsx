@@ -122,27 +122,15 @@ export function PlungeControl({ className = "" }: { className?: string }) {
           className="relative flex h-[1.9rem] w-[1.15rem] justify-center rounded-full border transition-colors duration-300 [transition-timing-function:var(--ease-descent)] group-hover:text-[var(--color-accent-hi)] group-focus-visible:text-[var(--color-accent-hi)]"
           style={{ borderColor: "color-mix(in srgb, currentColor 55%, transparent)" }}
         >
-          <motion.span
-            className="absolute left-1/2 top-[0.35rem] size-[5px] -translate-x-1/2 rounded-full"
+          {/* CSS-driven (.plunge-light), so the loop never touches the main
+              thread. Holds still and lit while the dive runs. */}
+          <span
+            className="plunge-light absolute left-1/2 top-[0.35rem] size-[5px] -translate-x-1/2 rounded-full"
+            data-still={plunging ? "" : undefined}
             style={{
               background: "var(--color-accent-hi)",
               boxShadow: "0 0 6px rgb(18 168 212 / 0.8)",
             }}
-            animate={
-              reduced || plunging
-                ? { y: 0, opacity: 1 }
-                : { y: [0, 0, 13, 13], opacity: [0, 1, 0, 0] }
-            }
-            transition={
-              reduced || plunging
-                ? { duration: 0.2 }
-                : {
-                    duration: 2.1,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                    times: [0, 0.18, 0.78, 1],
-                  }
-            }
           />
         </span>
       </motion.button>
