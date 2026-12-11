@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { canvasHasGpu } from "@/lib/gpu";
+import { stableViewportHeight } from "@/lib/viewport";
 import { PLUNGE_IMPACT_EVENT, PLUNGE_IMPACT_MS, type PlungeImpactDetail } from "@/lib/plunge";
 
 /**
@@ -424,7 +425,7 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
       dpr = Math.min(window.devicePixelRatio || 1, rect.width < 768 ? 3 : 2);
       width = Math.max(1, Math.round(rect.width * dpr));
       height = Math.max(1, Math.round(rect.height * dpr));
-      viewHeight = Math.max(1, Math.round(window.innerHeight * dpr));
+      viewHeight = Math.max(1, Math.round(stableViewportHeight() * dpr));
       heroHeight = Math.max(
         1,
         Math.round((parent?.height ?? rect.height) * dpr),
@@ -459,7 +460,9 @@ export function HeroCanvas({ className = "" }: HeroCanvasProps) {
         return;
       }
       const box = parent.getBoundingClientRect();
-      const vh = window.innerHeight;
+      // Not innerHeight: it changes as a phone's toolbar slides, which would
+      // lift and drop the horizon mid-scroll.
+      const vh = stableViewportHeight();
       const start = vh + Math.max(0, box.height - vh);
       // Water-break: cut near the upper fifth — surface is a thin ribbon.
       const end = vh * 0.2;

@@ -12,6 +12,7 @@ import { ZoneInner } from "@/components/depth/DepthZone";
 import { Reveal } from "@/components/motion/Reveal";
 import { ProcessArt } from "@/components/sections/ProcessArt";
 import { useCopy } from "@/lib/locale-context";
+import { stableViewportHeight } from "@/lib/viewport";
 
 /**
  * MID — how we work, as a current through the water.
@@ -252,7 +253,7 @@ export function Process() {
   const stepToStation = useCallback(() => {
     const m = motion.current;
     if (m.pathLen <= 0) return;
-    const mid = window.innerHeight * 0.5;
+    const mid = stableViewportHeight() * 0.5;
     let reached = 0;
     stationRefs.current.forEach((node, i) => {
       if (!node) return;
@@ -341,7 +342,7 @@ export function Process() {
     motion.current.lastScrollY = window.scrollY;
 
     const readTarget = () => {
-      const mid = window.innerHeight * 0.5;
+      const mid = stableViewportHeight() * 0.5;
       const centers: number[] = [];
       for (let i = 0; i < stepCount; i++) {
         const node = stationRefs.current[i];

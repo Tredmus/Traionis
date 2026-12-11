@@ -34,7 +34,7 @@ export function Hero() {
       atmosphere={false}
       overflow="visible"
       background="linear-gradient(to bottom, var(--color-zone-surface) 0%, var(--color-zone-surface) calc(100% - var(--hero-waterline-overlap)), transparent 100%)"
-      className="z-20 h-[calc(100dvh+var(--hero-waterline-overlap))] min-h-[calc(100dvh+var(--hero-waterline-overlap))]"
+      className="z-20 h-[calc(100svh+var(--hero-waterline-overlap))] min-h-[calc(100svh+var(--hero-waterline-overlap))]"
       contentClassName="relative h-full"
       ariaLabel={copy.nav.introLabel}
     >
@@ -58,7 +58,7 @@ export function Hero() {
 
         <h1
           data-hero-reflect
-          className="hero-in hero-in--solid mt-[min(1rem,2dvh)] font-display text-[length:var(--hero-brand)] font-bold leading-[0.95] tracking-[-0.02em]"
+          className="hero-in hero-in--solid mt-[min(1rem,2svh)] font-display text-[length:var(--hero-brand)] font-bold leading-[0.95] tracking-[-0.02em]"
           style={{ fontStretch: "110%", "--i": 0 } as CSSProperties}
         >
           {/* One sentence per line — the two halves of the deal. */}
@@ -70,7 +70,7 @@ export function Hero() {
         </h1>
 
         <p
-          className="hero-in hero-in--solid mt-[min(0.875rem,1.8dvh)] max-w-[48ch] text-balance text-[length:var(--hero-lead)] leading-relaxed sm:mt-[min(1.1rem,2dvh)]"
+          className="hero-in hero-in--solid mt-[min(0.875rem,1.8svh)] max-w-[48ch] text-balance text-[length:var(--hero-lead)] leading-relaxed sm:mt-[min(1.1rem,2svh)]"
           style={
             {
               // Tinted from the water, never grey.
@@ -83,7 +83,7 @@ export function Hero() {
         </p>
 
         <div
-          className="hero-in mt-[min(1.25rem,2.6dvh)] flex flex-col gap-3 sm:mt-[min(1.5rem,3dvh)] sm:flex-row sm:items-center sm:gap-4"
+          className="hero-in mt-[min(1.25rem,2.6svh)] flex flex-col gap-3 sm:mt-[min(1.5rem,3svh)] sm:flex-row sm:items-center sm:gap-4"
           style={{ "--i": 2 } as CSSProperties}
         >
           <ButtonLink href={sectionHref(locale, "contact")} style={{ height: "var(--hero-cta-h)" }}>
