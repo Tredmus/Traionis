@@ -27,11 +27,34 @@ export const CONTACT_PHONE = process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "";
 /** A booking page for the discovery call (e.g. a Cal.com event link). */
 export const BOOKING_URL = process.env.NEXT_PUBLIC_BOOKING_URL ?? "";
 
-/** Three fields, on purpose: a short form gets sent; a long one gets closed. */
+/**
+ * Budget ranges, as one optional click. The keys travel to the server; each
+ * language labels them in its own copy, and the email always shows the English
+ * label below so every brief reads the same in the inbox.
+ */
+export const BUDGET_KEYS = ["under-1k", "1k-3k", "3k-10k", "10k-plus"] as const;
+export type BudgetKey = (typeof BUDGET_KEYS)[number];
+
+export const BUDGET_EMAIL_LABELS: Record<BudgetKey, string> = {
+  "under-1k": "Under EUR 1,000",
+  "1k-3k": "EUR 1,000-3,000",
+  "3k-10k": "EUR 3,000-10,000",
+  "10k-plus": "Over EUR 10,000",
+};
+
+export function isBudgetKey(value: unknown): value is BudgetKey {
+  return typeof value === "string" && (BUDGET_KEYS as readonly string[]).includes(value);
+}
+
+/**
+ * Three typed fields and one optional click, on purpose: a short form gets
+ * sent; a long one gets closed. `budget` is "" when nothing was picked.
+ */
 export interface ContactBrief {
   name: string;
   email: string;
   project: string;
+  budget: BudgetKey | "";
 }
 
 /**
@@ -56,6 +79,7 @@ export async function sendBrief(
       name: brief.name,
       email: brief.email,
       project: brief.project,
+      budget: brief.budget,
       // The honeypot goes to the server, which answers a filled one with a
       // fake success and sends nothing.
       _honey: extra.honey,

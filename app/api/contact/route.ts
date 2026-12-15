@@ -8,13 +8,16 @@
  * NEXT_PUBLIC_ prefix), so they never reach the browser. See
  * docs/contact-form.md.
  *
- * Request:  JSON { name, email, project, _honey, _language }
+ * Request:  JSON { name, email, project, budget?, _honey, _language }
+ *           budget is one of BUDGET_KEYS in lib/contact.ts, or "" when not picked.
  * Response: JSON { success: true } or { success: false, error } with a 4xx/5xx.
  *
  * Without SMTP_HOST outside production (local dev), the brief is validated the
  * same way and printed to the server console instead of emailed.
  */
 import nodemailer from "nodemailer";
+
+import { BUDGET_EMAIL_LABELS, isBudgetKey } from "@/lib/contact";
 
 const TO = process.env.CONTACT_TO || "info@traionis.com";
 const FROM_NAME = "Traionis website";
@@ -95,6 +98,8 @@ export async function POST(request: Request): Promise<Response> {
   const email = String(data.email ?? "").trim();
   let project = String(data.project ?? "").trim();
   const language = data._language === "bg" ? "bg" : "en";
+  // Optional and from a fixed list: anything else is treated as not picked.
+  const budget = isBudgetKey(data.budget) ? BUDGET_EMAIL_LABELS[data.budget] : "Not given";
 
   if (
     !name ||
@@ -119,6 +124,7 @@ export async function POST(request: Request): Promise<Response> {
     "",
     `Name:     ${name}`,
     `Email:    ${email}`,
+    `Budget:   ${budget}`,
     `Language: ${language === "bg" ? "Bulgarian" : "English"}`,
     `Sent:     ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
     "",

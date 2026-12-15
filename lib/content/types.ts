@@ -14,6 +14,8 @@
  * becomes a theme, and a theme reads as whimsy to a buyer spending €15k.
  */
 
+import type { BudgetKey } from "@/lib/contact";
+
 export type Locale = "en" | "bg";
 
 export const LOCALES: readonly Locale[] = ["en", "bg"] as const;
@@ -148,13 +150,18 @@ export interface ContactCopy {
    * email domain usually names the company. Every extra field makes the
    * brief feel like a test, and a test does not get sent.
    *
-   * There is no budget field. Confirmed decision: scope is captured in prose
-   * and money comes up on the call.
+   * Budget is the one addition (Dec 2026, reversing the earlier "no budget
+   * field" call): a row of ranges, one click, never required. It tells us
+   * before the reply whether a brief needs a short answer or a call the same
+   * day, without putting prices on the site. No "optional" marker and no
+   * "not sure" option, on purpose: in Bulgarian "По избор" read as "pick
+   * one", and a skipped row already means "not sure".
    */
   fields: {
     name: { label: string; placeholder: string };
     email: { label: string; placeholder: string };
     project: { label: string; placeholder: string; help: string };
+    budget: { label: string; options: Record<BudgetKey, string> };
   };
   submit: string;
   submitting: string;

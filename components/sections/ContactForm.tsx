@@ -4,9 +4,11 @@ import { useId, useRef, useState, type ChangeEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
 import {
+  BUDGET_KEYS,
   FALLBACK_EMAIL,
   isValidEmail,
   sendBrief,
+  type BudgetKey,
   type ContactBrief,
 } from "@/lib/contact";
 import { useLocale } from "@/lib/locale-context";
@@ -31,16 +33,18 @@ import { useLocale } from "@/lib/locale-context";
  * contrast at the exact moment someone is trying to write to you.
  */
 
-type FieldName = keyof ContactBrief;
+/** The typed fields. Budget is a click, never validated, never required. */
+type FieldName = "name" | "email" | "project";
 type Status = "idle" | "sending" | "sent" | "error";
 
 const EMPTY: ContactBrief = {
   name: "",
   email: "",
   project: "",
+  budget: "",
 };
 
-/** All three are required — there are only three. */
+/** All three typed fields are required — there are only three. */
 const REQUIRED: readonly FieldName[] = ["name", "email", "project"];
 
 interface FieldProps {
@@ -121,6 +125,48 @@ function Field({
         </p>
       )}
     </div>
+  );
+}
+
+interface BudgetProps {
+  name: string;
+  label: string;
+  options: Record<BudgetKey, string>;
+  value: BudgetKey | "";
+  onChange: (value: BudgetKey | "") => void;
+  disabled?: boolean;
+}
+
+/**
+ * Budget as one click, never required: native radios drawn as hairline pills,
+ * so the keyboard, screen readers and no-JS all work for free. A picked range
+ * takes the same light as a focused field, and clicking it again clears it -
+ * there is no "not sure" pill, so an accidental pick has to be undoable.
+ */
+function BudgetChoice({ name, label, options, value, onChange, disabled }: BudgetProps) {
+  return (
+    <fieldset className="abyss-field abyss-budget" disabled={disabled}>
+      <legend className="abyss-field__label">{label}</legend>
+      <div className="abyss-budget__options">
+        {BUDGET_KEYS.map((key) => (
+          <label key={key} className="abyss-budget__option">
+            <input
+              type="radio"
+              name={name}
+              value={key}
+              checked={value === key}
+              onChange={() => onChange(key)}
+              // A click on the picked pill fires no change event; catch it to clear.
+              onClick={() => {
+                if (value === key) onChange("");
+              }}
+              className="abyss-budget__input"
+            />
+            <span className="abyss-budget__pill">{options[key]}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -252,6 +298,15 @@ export function ContactForm() {
         error={errors.project}
         disabled={sending}
         multiline
+      />
+
+      <BudgetChoice
+        name={`${uid}-budget`}
+        label={copy.contact.fields.budget.label}
+        options={copy.contact.fields.budget.options}
+        value={brief.budget}
+        onChange={(budget) => setBrief((current) => ({ ...current, budget }))}
+        disabled={sending}
       />
 
       {/* Not display:none — some bots skip anything hidden that way. */}

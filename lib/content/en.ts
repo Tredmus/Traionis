@@ -190,6 +190,15 @@ export const en: SiteCopy = {
         placeholder: "What it needs to do, who will use it, and when you'd like it live.",
         help: "A few rough lines are enough.",
       },
+      budget: {
+        label: "Budget",
+        options: {
+          "under-1k": "Under €1k",
+          "1k-3k": "€1k–3k",
+          "3k-10k": "€3k–10k",
+          "10k-plus": "€10k+",
+        },
+      },
     },
     submit: "Send brief",
     submitting: "Sending…",

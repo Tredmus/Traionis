@@ -9,7 +9,8 @@ The "Start a project" form (`/`, `/bg`, `/contact`) emails each brief to
 1. `components/sections/ContactForm.tsx` validates the fields in the browser
    and calls `sendBrief()` in `lib/contact.ts`.
 2. `sendBrief()` POSTs JSON to **`/api/contact`**:
-   `{ name, email, project, _honey, _language }`.
+   `{ name, email, project, budget, _honey, _language }`. `budget` is optional:
+   one of the range keys in `lib/contact.ts`, or "" when nothing was picked.
 3. `app/api/contact/route.ts` (a Next.js route handler on Vercel):
    - rejects other sites' `Origin` (403). It allows traionis.com, www, and the
      deployment's own host (localhost, `*.vercel.app` previews)
